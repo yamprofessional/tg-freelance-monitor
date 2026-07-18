@@ -1,0 +1,19 @@
+# Python dependencies
+venv/
+.venv/
+env/
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+
+# IDE / System files
+.vscode/
+.idea/
+.DS_Store
+*.log
