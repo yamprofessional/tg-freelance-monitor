@@ -1,0 +1,15 @@
+[Unit]
+Description=Telegram Freelance Monitor — Parser Application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/tg-freelance-monitor
+ExecStart=%h/tg-freelance-monitor/venv/bin/python %h/tg-freelance-monitor/parser_app.py --interval 10
+Restart=always
+RestartSec=15
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

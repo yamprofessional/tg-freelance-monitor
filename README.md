@@ -1,105 +1,142 @@
-# 🕵️‍♂️ Telegram Freelance Monitor (tg-freelance-monitor)
+# Telegram Freelance Monitor
 
-A smart, automated monitor that aggregates, filters, and alerts freelance job listings and tech vacancies from 34+ curated Telegram channels. Features a clean Flask dashboard and an integrated AI Cover Letter Generator powered by Gemini 2.5 Flash.
+Агрегатор заказов и вакансий из публичных Telegram-каналов с веб-дашбордом и генерацией ИИ-откликов (Google Gemini).
 
-Designed to help developers find and apply to micro-gigs and full-time vacancies faster than anyone else.
-
----
-
-## 🚀 Key Features
-
-*   **Multi-Channel Aggregation**: Automatically scrapes 34 verified freelance and tech vacancy channels every 10 minutes via Telegram Web previews (no Telegram API limit issues).
-*   **Deep Link Scraping**: Follows external job board links found in posts (e.g., YoungJunior, CareerSpace) to parse the full description.
-*   **Smart Filter Engine**: Uses keyword white-lists and blacklist configurations in `config.py` to filter out spam, offices, and irrelevant listings.
-*   **Telegram Alert Bot**: Instantly forwards highly relevant vacancies matching your profile to your private Telegram bot.
-*   **Three-State Workflow Dashboard**:
-    *   **Inbox (Unreviewed)**: Newly scraped leads.
-    *   **Reviewed**: Vacancies you have looked at.
-    *   **Replied**: Vacancies you have applied to.
-*   **Gemini-Powered Cover Letter Generator**: Generates customized, context-aware application messages/cover letters based on the job description and your developer resume in one click.
-*   **Systemd Integration**: Configured as a Linux user service to start automatically in the background on boot.
-*   **Responsive Web UI**: Built with a modern dark-theme dashboard accessible from both desktop and mobile devices.
+Парсер ходит по `t.me/s/<channel>` (веб-превью, без MTProto / Bot API лимитов), фильтрует шум по keyword white/black list, сохраняет в SQLite и может слать алерты в личный Telegram-бот.
 
 ---
 
-## 🛠️ Tech Stack
+## Возможности
 
-*   **Backend**: Python, Flask, SQLite3
-*   **Scraper Engine**: BeautifulSoup4, Requests
-*   **AI Integration**: Google Gemini API (`gemini-2.5-flash`)
-*   **UI/UX**: HTML5, Vanilla CSS (Modern dark mode, responsive layout), JavaScript (AJAX state updates)
-*   **Automation**: Systemd (Linux user service), Python schedulers
+- **30+ каналов** — список в `config.py`, легко правится
+- **Умный фильтр** — keywords + exclude (офисы, курсы, вакансии HH, спам)
+- **Deep-link crawl** — если в посте есть внешняя ссылка на описание, парсер подтягивает текст
+- **Веб-дашборд** — inbox / просмотренные / избранное / отклики / скрытые
+- **ИИ-отклики** — Gemini 2.5 Flash по вашему профилю из `.env`
+- **Отдельный parser app** — `parser_app.py` (loop / once) + systemd unit
+- **Адаптивный UI** — desktop + mobile
 
 ---
 
-## 📂 Project Structure
+## Структура
 
 ```text
-├── app.py            # Flask Web server & API endpoints
-├── config.py         # 34 channel list, filter keywords, blacklists
-├── database.py       # SQLite schema, migrations, and CRUD operations
-├── scraper.py        # Web parser, link resolver, and TG bot alerts
-├── ai_generator.py   # Gemini API cover letter generation logic
-├── templates/        # HTML templates for the dashboard
-├── static/           # CSS, client-side JS logic
-├── .env.example      # Example environment config (secrets template)
-└── README.md         # Project documentation
+app.py              # Flask dashboard + REST API
+parser_app.py       # Standalone scraper loop
+scraper.py          # Channel scrape + Telegram alerts
+database.py         # SQLite (WAL)
+config.py           # Channels, keywords, exclude list
+ai_generator.py     # Gemini pitch generation
+templates/          # HTML
+static/             # CSS + JS
+run.sh              # Helper: web | parser | both
+.env.example        # Secrets template
+requirements.txt
 ```
 
 ---
 
-## ⚙️ Installation & Setup
+## Установка
 
-### 1. Clone & Navigate
 ```bash
-git clone https://github.com/yamprofessional/tg-freelance-monitor.git
+git clone https://github.com/<you>/tg-freelance-monitor.git
 cd tg-freelance-monitor
-```
 
-### 2. Set Up Virtual Environment
-```bash
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
 
-### 3. Configure Environment Variables
-Create a `.env` file in the root directory:
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
-TELEGRAM_CHAT_ID=your_telegram_chat_id_here
-USER_PROFILE="Your professional summary, skills, GitHub link, and contact info here for the AI cover letter generator."
+cp .env.example .env
+# отредактируйте .env — GEMINI_API_KEY, TELEGRAM_*, USER_PROFILE
 ```
-
-### 4. Database Setup & Initialization
-The database will automatically initialize on the first startup.
-
-### 5. Running the Application
-To run the server and background scraper locally:
-```bash
-python app.py
-```
-Open `http://localhost:5000` in your browser.
 
 ---
 
-## 🤖 Systemd Autostart Configuration (Linux)
+## Запуск
 
-To run the monitor continuously in the background on your machine:
+### Веб-дашборд
 
-1. Copy the systemd service file to your user config folder:
-   ```bash
-   mkdir -p ~/.config/systemd/user/
-   cp tg-freelance-monitor.service ~/.config/systemd/user/
-   ```
-2. Reload daemon, enable and start the service:
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable tg-freelance-monitor.service
-   systemctl --user start tg-freelance-monitor.service
-   ```
-3. Check service status:
-   ```bash
-   systemctl --user status tg-freelance-monitor.service
-   ```
+```bash
+./run.sh web
+# или: python app.py
+```
+
+Откройте [http://127.0.0.1:5000](http://127.0.0.1:5000)
+
+### Парсер
+
+```bash
+./run.sh parser          # каждые 10 минут
+./run.sh parser 5        # каждые 5 минут
+./run.sh parser-once     # один проход
+```
+
+### Всё сразу (dev)
+
+```bash
+./run.sh both
+```
+
+---
+
+## Systemd (Linux, user units)
+
+1. Скопируйте репозиторий в `~/tg-freelance-monitor` (или поправьте пути в `.service`).
+2. Установите venv и `.env` как выше.
+3. Установите units:
+
+```bash
+mkdir -p ~/.config/systemd/user/
+cp tg-freelance-monitor.service tg-freelance-parser.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now tg-freelance-monitor.service
+systemctl --user enable --now tg-freelance-parser.service
+```
+
+Логи:
+
+```bash
+journalctl --user -u tg-freelance-parser.service -f
+journalctl --user -u tg-freelance-monitor.service -f
+```
+
+---
+
+## API (кратко)
+
+| Method | Path | Описание |
+|--------|------|----------|
+| GET | `/api/jobs` | Список (`status`, `relevant_only`, `search`, `limit`, `offset`) |
+| GET | `/api/jobs/unread_count` | Счётчик новых релевантных |
+| GET | `/api/stats` | Статистика |
+| POST | `/api/scrape` | Ручной проход по каналам |
+| POST | `/api/job/<id>/status` | `new` / `reviewed` / `interested` / `replied` / `ignored` |
+| POST | `/api/job/<id>/pitch` | Сгенерировать ИИ-отклик |
+| GET/POST | `/api/profile` | Профиль и API key |
+| GET | `/api/health` | Healthcheck |
+
+---
+
+## Настройка фильтров
+
+Правите `config.py`:
+
+- `DEFAULT_CHANNELS` — username + отображаемое имя
+- `DEFAULT_KEYWORDS` — что считать релевантным
+- `EXCLUDE_KEYWORDS` — что отбрасывать
+
+После правок перезапустите parser (и web, если он запущен).
+
+---
+
+## Безопасность
+
+- `.env` и `*.db` в `.gitignore` — **не коммитьте** ключи и базу
+- По умолчанию Flask слушает `127.0.0.1` (см. `HOST` / `PORT` в `.env`)
+- Для LAN: `HOST=0.0.0.0` (лучше за reverse proxy / VPN)
+
+---
+
+## Лицензия
+
+MIT — используйте свободно.

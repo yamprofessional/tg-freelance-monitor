@@ -1,4 +1,4 @@
-# Python dependencies
+# Python
 venv/
 .venv/
 env/
@@ -6,14 +6,21 @@ env/
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+dist/
+build/
 
 # Databases
 *.db
 *.db-shm
 *.db-wal
+*.sqlite3
 
-# IDE / System files
+# IDE / OS
 .vscode/
 .idea/
 .DS_Store
+Thumbs.db
 *.log
+.pytest_cache/
+.mypy_cache/

@@ -3,28 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Freelance Monitor | TG Co-Pilot</title>
-    <!-- Google Fonts -->
+    <meta name="description" content="Telegram Freelance Monitor — агрегатор заказов из TG-каналов с ИИ-откликами">
+    <title>TG Freelance Monitor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom Style Sheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <div class="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
+        <div class="sidebar-backdrop hidden" id="sidebar-backdrop"></div>
+
+        <aside class="sidebar" id="sidebar">
             <div class="logo">
                 <i class="fa-solid fa-satellite-dish brand-icon"></i>
-                <span class="brand-name">AI Monitor</span>
+                <span class="brand-name">TG Monitor</span>
+                <button class="btn-icon mobile-only" id="btn-close-sidebar" aria-label="Закрыть меню">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-            
+
             <nav class="nav-menu">
                 <button class="nav-item active" data-tab="relevant">
-                    <i class="fa-solid fa-bell"></i> 
+                    <i class="fa-solid fa-bell"></i>
                     <span>Непросмотренные</span>
                     <span class="nav-badge hidden" id="unread-badge">0</span>
                 </button>
@@ -44,133 +46,149 @@
                     <i class="fa-solid fa-eye-slash"></i> <span>Скрытые</span>
                 </button>
             </nav>
-            
+
+            <div class="sidebar-stats" id="sidebar-stats">
+                <div class="stat-row"><span>Всего</span><strong id="stat-total">—</strong></div>
+                <div class="stat-row"><span>Релевантных</span><strong id="stat-relevant">—</strong></div>
+                <div class="stat-row"><span>Откликов</span><strong id="stat-replied">—</strong></div>
+            </div>
+
             <div class="sidebar-footer">
                 <button class="btn btn-secondary btn-full" id="open-settings">
                     <i class="fa-solid fa-gear"></i> Настройки
                 </button>
             </div>
         </aside>
-        
-        <!-- Main Panel -->
+
         <main class="main-content">
-            <!-- Header Bar -->
             <header class="header-bar">
-                <div class="header-info">
-                    <h1 id="tab-title">Подходящие заказы</h1>
-                    <p id="tab-subtitle">Объявления, отфильтрованные по вашим навыкам</p>
+                <div class="header-left">
+                    <button class="btn-icon mobile-only" id="btn-open-sidebar" aria-label="Меню">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="header-info">
+                        <h1 id="tab-title">Непросмотренные заказы</h1>
+                        <p id="tab-subtitle">Новые подходящие проекты из Telegram-каналов</p>
+                    </div>
                 </div>
-                
+
                 <div class="header-actions">
                     <div class="search-box">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="search-input" placeholder="Поиск заказов...">
+                        <input type="text" id="search-input" placeholder="Поиск заказов..." autocomplete="off">
                     </div>
-                    
-                    <button class="btn btn-primary" id="btn-scrape">
-                        <i class="fa-solid fa-rotate" id="scrape-icon"></i> 
-                        <span id="scrape-text">Обновить заказы</span>
+
+                    <button class="btn btn-primary" id="btn-scrape" title="Просканировать все каналы сейчас">
+                        <i class="fa-solid fa-rotate" id="scrape-icon"></i>
+                        <span id="scrape-text">Обновить</span>
                     </button>
                 </div>
             </header>
-            
-            <!-- Dashboard Content Grid -->
+
             <div class="dashboard-grid">
-                <!-- Job List -->
-                <div class="jobs-column">
+                <div class="jobs-column" id="jobs-column">
                     <div class="jobs-list-container">
                         <div class="jobs-list" id="jobs-list">
-                            <!-- JS will inject job cards here -->
                             <div class="loading-state">
                                 <i class="fa-solid fa-circle-notch fa-spin"></i>
                                 <p>Загрузка заказов...</p>
                             </div>
                         </div>
+                        <div class="load-more-wrap hidden" id="load-more-wrap">
+                            <button class="btn btn-secondary" id="btn-load-more">Загрузить ещё</button>
+                        </div>
                     </div>
                 </div>
-                
-                <!-- Detailed Inspector / AI Pitches -->
+
                 <div class="inspector-column" id="inspector-panel">
                     <div class="inspector-placeholder" id="inspector-placeholder">
                         <i class="fa-solid fa-compass"></i>
-                        <h3>Выберите заказ для просмотра</h3>
-                        <p>Здесь вы сможете изучить полное описание проекта, контакты и сгенерировать готовый ИИ-отклик.</p>
+                        <h3>Выберите заказ</h3>
+                        <p>Полное описание, контакты и генерация ИИ-отклика появятся здесь.</p>
                     </div>
-                    
+
                     <div class="inspector-card hidden" id="inspector-content">
                         <div class="inspector-header">
+                            <button class="btn-icon mobile-only" id="btn-back-to-list" aria-label="К списку">
+                                <i class="fa-solid fa-arrow-left"></i>
+                            </button>
                             <div class="channel-badge" id="job-channel-badge">
                                 <i class="fa-brands fa-telegram"></i> <span id="job-channel">channel</span>
                             </div>
-                            <span class="job-time" id="job-time">5 mins ago</span>
+                            <span class="job-time" id="job-time">—</span>
                         </div>
-                        
+
                         <div class="inspector-body">
-                            <h2 class="job-title-placeholder">Техническое задание</h2>
-                            <div class="job-description" id="job-description-text">
-                                <!-- Full raw description goes here -->
+                            <div class="job-meta-actions">
+                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" id="btn-open-post">
+                                    <i class="fa-brands fa-telegram"></i> Открыть пост
+                                </a>
                             </div>
-                            
-                            <!-- Contact Card -->
+
+                            <h2 class="job-title-placeholder">Техническое задание</h2>
+                            <div class="job-description" id="job-description-text"></div>
+
+                            <div class="external-desc hidden" id="external-desc-section">
+                                <h3 class="section-label">Описание с внешней ссылки</h3>
+                                <div class="job-description muted" id="external-desc-text"></div>
+                            </div>
+
                             <div class="contact-card" id="contact-section">
                                 <div class="contact-icon">
                                     <i class="fa-solid fa-address-card"></i>
                                 </div>
                                 <div class="contact-details">
-                                    <h4>Контакты заказчика:</h4>
+                                    <h4>Контакты заказчика</h4>
                                     <p id="contact-info">@username</p>
                                 </div>
-                                <a href="#" target="_blank" class="btn btn-contact" id="btn-open-telegram">
+                                <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-contact" id="btn-open-telegram">
                                     <i class="fa-solid fa-paper-plane"></i> Написать
                                 </a>
                             </div>
-                            
+
                             <hr class="divider">
-                            
-                            <!-- AI Pitch Section -->
+
                             <div class="ai-pitch-section">
                                 <div class="ai-header">
                                     <div class="ai-logo">
                                         <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                        <span>Генератор ИИ-откликов</span>
+                                        <span>ИИ-отклик (Gemini)</span>
                                     </div>
                                     <button class="btn btn-ai" id="btn-generate-pitch">
                                         <i class="fa-solid fa-bolt"></i> Сгенерировать
                                     </button>
                                 </div>
-                                
+
                                 <div class="pitch-container">
-                                    <!-- Key Warning if not configured -->
                                     <div class="api-key-warning hidden" id="api-key-warning">
                                         <i class="fa-solid fa-triangle-exclamation"></i>
-                                        <p>Не настроен Gemini API ключ. Перейдите в настройки в левом меню, чтобы указать ключ.</p>
+                                        <p>Не настроен Gemini API ключ. Откройте Настройки и укажите ключ.</p>
                                     </div>
-                                    
+
                                     <div class="pitch-loader hidden" id="pitch-loader">
                                         <i class="fa-solid fa-gear fa-spin"></i>
-                                        <p>Агенты Hermes и Antigravity пишут отклик...</p>
+                                        <p>Генерируем персональный отклик...</p>
                                     </div>
-                                    
+
                                     <div class="pitch-output-box" id="pitch-output-wrapper">
-                                        <textarea id="pitch-text-area" placeholder="Здесь появится сгенерированный сопроводительный текст для отклика на заказ..."></textarea>
-                                        <button class="btn btn-copy hidden" id="btn-copy-pitch">
+                                        <textarea id="pitch-text-area" placeholder="Здесь появится готовый текст отклика..."></textarea>
+                                        <button class="btn btn-copy hidden" id="btn-copy-pitch" type="button">
                                             <i class="fa-solid fa-copy"></i> Скопировать
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- Inspector Action Bar -->
+
                         <div class="inspector-footer">
-                            <button class="btn btn-icon-text text-star" id="btn-action-star">
+                            <button class="btn btn-icon-text text-star" id="btn-action-star" type="button">
                                 <i class="fa-regular fa-star"></i> <span>В избранное</span>
                             </button>
-                            <button class="btn btn-icon-text text-success" id="btn-action-reply">
+                            <button class="btn btn-icon-text text-success" id="btn-action-reply" type="button">
                                 <i class="fa-solid fa-check"></i> <span>Откликнулся</span>
                             </button>
-                            <button class="btn btn-icon-text text-danger" id="btn-action-ignore">
-                                <i class="fa-solid fa-eye-slash"></i> <span>Скрыть заказ</span>
+                            <button class="btn btn-icon-text text-danger" id="btn-action-ignore" type="button">
+                                <i class="fa-solid fa-eye-slash"></i> <span>Скрыть</span>
                             </button>
                         </div>
                     </div>
@@ -178,54 +196,50 @@
             </div>
         </main>
     </div>
-    
-    <!-- Settings Modal -->
+
     <div class="modal-overlay hidden" id="settings-modal">
-        <div class="modal-card">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-sliders"></i> Настройки профиля фриланса</h2>
-                <button class="btn-close" id="close-settings-modal">&times;</button>
+                <h2 id="settings-title"><i class="fa-solid fa-sliders"></i> Настройки</h2>
+                <button class="btn-close" id="close-settings-modal" type="button" aria-label="Закрыть">&times;</button>
             </div>
-            
+
             <div class="modal-body">
                 <form id="settings-form">
                     <div class="form-group">
                         <label for="input-api-key">
                             <span>Google Gemini API Key</span>
-                            <span class="label-hint">Для генерации откликов. Получите <a href="https://aistudio.google.com/" target="_blank">бесплатно здесь</a>.</span>
+                            <span class="label-hint">Для генерации откликов. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Получить бесплатно</a>.</span>
                         </label>
-                        <input type="password" id="input-api-key" placeholder="AIzaSy...">
+                        <input type="password" id="input-api-key" placeholder="AIzaSy..." autocomplete="off">
                     </div>
-                    
+
                     <div class="form-group">
                         <label for="input-profile">
-                            <span>Описание вашего портфолио и навыков</span>
-                            <span class="label-hint">Используется ИИ для персонализации отклика. Опишите свои сильные стороны.</span>
+                            <span>Профиль и навыки</span>
+                            <span class="label-hint">ИИ использует это для персонализации отклика.</span>
                         </label>
                         <textarea id="input-profile" rows="8" placeholder="Привет! Меня зовут..."></textarea>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>
-                            <span>Мониторинг каналов (только для чтения)</span>
+                            <span>Мониторинг каналов <span class="label-hint" id="channels-count"></span></span>
                         </label>
-                        <div class="channels-preview-grid" id="channels-preview">
-                            <!-- Injected dynamically -->
-                        </div>
+                        <div class="channels-preview-grid" id="channels-preview"></div>
                     </div>
                 </form>
             </div>
-            
+
             <div class="modal-footer">
-                <button class="btn btn-secondary" id="btn-cancel-settings">Отмена</button>
-                <button class="btn btn-primary" id="btn-save-settings">Сохранить изменения</button>
+                <button class="btn btn-secondary" id="btn-cancel-settings" type="button">Отмена</button>
+                <button class="btn btn-primary" id="btn-save-settings" type="button">Сохранить</button>
             </div>
         </div>
     </div>
-    
-    <div class="toast hidden" id="toast-notification">Успешно!</div>
-    
-    <!-- Scripts -->
+
+    <div class="toast hidden" id="toast-notification" role="status">Успешно!</div>
+
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
